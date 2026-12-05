@@ -107,12 +107,13 @@ pub fn run() {
                     "const interval = setInterval(() => {
                         if (document.querySelector('[data-testid=\"item_title\"]')) {
                             clearInterval(interval);
-                            document.querySelector('[data-testid=\"miniplayer_container\"] .slider').addEventListener('click', () => window.__TAURI__.event.emit('update_activity',
+                            document.querySelector('[data-testid=\"miniplayer_container\"] .slider').addEventListener('click', () =>
+                            setTimeout(() => window.__TAURI__.event.emit('update_activity',
                                 Object.assign(dzPlayer.getCurrentSong(), {
                                     IS_PLAYING: dzPlayer.isPlaying(),
                                     SNG_TIME: Math.round(dzPlayer.getDuration()),
                                     REM_TIME: Math.round(dzPlayer.getRemainingTime())
-                                }))
+                                })), 300)
                             );
                             const playerObserver = new MutationObserver(() => window.__TAURI__.event.emit('update_activity',
                                 Object.assign(dzPlayer.getCurrentSong(), {
