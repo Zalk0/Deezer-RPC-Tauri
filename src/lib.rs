@@ -2,10 +2,20 @@ mod rpc;
 mod types;
 
 use std::sync::{Arc, Mutex};
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::webview::PageLoadEvent;
-use tauri::{Builder, Listener, Manager, WindowEvent};
+use tauri::{
+    AppHandle, Builder, Listener, Manager, WindowEvent,
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    webview::PageLoadEvent,
+};
+
+fn show_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -14,11 +24,7 @@ pub fn run() {
     #[cfg(desktop)]
     {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
+            show_window(app);
         }));
     }
 
@@ -45,11 +51,7 @@ pub fn run() {
                         println!("left click pressed and released");
                         // in this example, let's show and focus the main window when the tray is clicked
                         let app = tray.app_handle();
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.unminimize();
-                            let _ = window.set_focus();
-                        }
+                        show_window(&app);
                     }
                     _ => {
                       println!("unhandled event {event:?}");
@@ -65,11 +67,7 @@ pub fn run() {
                     }
                     "show" => {
                         println!("Showing the app via menu item");
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.unminimize();
-                            let _ = window.set_focus();
-                        }
+                        show_window(&app);
                     }
                     _ => {
                       println!("Menu item {:?} not handled", event.id);
