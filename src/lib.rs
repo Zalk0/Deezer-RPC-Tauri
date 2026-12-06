@@ -100,40 +100,40 @@ pub fn run() {
         .on_page_load(|webview, payload| match payload.event() {
             PageLoadEvent::Finished => {
                 println!("Page loaded!");
-                webview
-                    .eval(
-                    "const interval = setInterval(() => {
-                        if (document.querySelector('[data-testid=\"item_title\"]')) {
-                            clearInterval(interval);
-                            document.querySelector('[data-testid=\"miniplayer_container\"] .slider').addEventListener('click', () =>
-                            setTimeout(() => window.__TAURI__.event.emit('update_activity',
-                                Object.assign(dzPlayer.getCurrentSong(), {
-                                    IS_PLAYING: dzPlayer.isPlaying(),
-                                    SNG_TIME: Math.round(dzPlayer.getDuration()),
-                                    REM_TIME: Math.round(dzPlayer.getRemainingTime())
-                                })), 300)
-                            );
-                            const playerObserver = new MutationObserver(() => window.__TAURI__.event.emit('update_activity',
-                                Object.assign(dzPlayer.getCurrentSong(), {
-                                    IS_PLAYING: dzPlayer.isPlaying(),
-                                    SNG_TIME: Math.round(dzPlayer.getDuration()),
-                                    REM_TIME: Math.round(dzPlayer.getRemainingTime())
-                                }))
-                            );
-                            playerObserver.observe(document.querySelector('.marquee-content > [data-testid=\"item_title\"]'), { childList: true, subtree: true, characterData: true });
-                            playerObserver.observe(document.querySelector('.chakra-button__group > button[data-testid^=\"play_button_\"]'), { attributes: true, childList: false, subtree: false });
-                        }
-                    }, 50);
-                    const originalFetch = window.fetch;
-                    window.fetch = (url, options) => {
-                        if (url.startsWith('https://www.deezer.com/ajax/gw-light.php?method=deezer.adConfig')) {
-                            return Promise.reject(new Error('Request Blocked'));
-                        }
-                        return originalFetch(url, options);
-                    }"
-                    )
-                    .unwrap();
-            }
+                if let Some(domain) = payload.url().domain() && domain == "www.deezer.com" {
+                    let _ = webview
+                        .eval(
+                        "const interval = setInterval(() => {
+                            if (document.querySelector('[data-testid=\"item_title\"]')) {
+                                clearInterval(interval);
+                                document.querySelector('[data-testid=\"miniplayer_container\"] .slider').addEventListener('click', () =>
+                                setTimeout(() => window.__TAURI__.event.emit('update_activity',
+                                    Object.assign(dzPlayer.getCurrentSong(), {
+                                        IS_PLAYING: dzPlayer.isPlaying(),
+                                        SNG_TIME: Math.round(dzPlayer.getDuration()),
+                                        REM_TIME: Math.round(dzPlayer.getRemainingTime())
+                                    })), 300)
+                                );
+                                const playerObserver = new MutationObserver(() => window.__TAURI__.event.emit('update_activity',
+                                    Object.assign(dzPlayer.getCurrentSong(), {
+                                        IS_PLAYING: dzPlayer.isPlaying(),
+                                        SNG_TIME: Math.round(dzPlayer.getDuration()),
+                                        REM_TIME: Math.round(dzPlayer.getRemainingTime())
+                                    }))
+                                );
+                                playerObserver.observe(document.querySelector('.marquee-content > [data-testid=\"item_title\"]'), { childList: true, subtree: true, characterData: true });
+                                playerObserver.observe(document.querySelector('.chakra-button__group > button[data-testid^=\"play_button_\"]'), { attributes: true, childList: false, subtree: false });
+                            }
+                        }, 50);
+                        const originalFetch = window.fetch;
+                        window.fetch = (url, options) => {
+                            if (url.startsWith('https://www.deezer.com/ajax/gw-light.php?method=deezer.adConfig')) {
+                                return Promise.reject(new Error('Request Blocked'));
+                            }
+                            return originalFetch(url, options);
+                        }"
+                        );
+            }}
             _ => {}
         })
         .run(tauri::generate_context!())
