@@ -28,7 +28,7 @@ impl Client {
 
     pub fn set_activity(
         &mut self,
-        info: crate::types::CurrentSong,
+        info: &crate::types::CurrentSong,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let assets = Assets::new()
             // Album
@@ -36,7 +36,7 @@ impl Client {
                 "https://api.deezer.com/album/{}/image?size=big",
                 info.album_id
             ))
-            .large_text(info.album)
+            .large_text(&info.album)
             .large_url(format!("https://www.deezer.com/album/{}", info.album_id));
         let end_time =
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs() as i64 + info.remaining_time;
@@ -45,17 +45,17 @@ impl Client {
             // Choose what is displayed in members list on Discord (default to artist like Spotify)
             .status_display_type(StatusDisplayType::State)
             // Artist
-            .state(match info.artists {
+            .state(match &info.artists {
                 Some(artists) => artists
                     .iter()
                     .map(|a| a.name.as_str())
                     .collect::<Vec<_>>()
                     .join(", "),
-                None => info.primary_artist,
+                None => info.primary_artist.clone(),
             })
             .state_url(format!("https://www.deezer.com/artist/{}", info.artist_id))
             // Song
-            .details(info.track)
+            .details(&info.track)
             .details_url(format!("https://www.deezer.com/track/{}", info.track_id))
             // Album
             .assets(assets)
@@ -71,12 +71,24 @@ impl Client {
 
     pub fn update_activity(
         &mut self,
-        info: crate::types::CurrentSong,
+        info: &crate::types::CurrentSong,
     ) -> Result<(), Box<dyn std::error::Error>> {
+        let err;
         if info.is_playing {
-            self.set_activity(info)?;
+            err = self.set_activity(info);
         } else {
-            self.clear_activity()?;
+            err = self.clear_activity();
+        }
+        if err.is_err() {
+            println!("Got an error while setting activity, trying to reconnect");
+            let is_reconnected = self.client.reconnect().is_err();
+            if is_reconnected {
+                if info.is_playing {
+                    let _ = self.set_activity(info);
+                } else {
+                    let _ = self.clear_activity();
+                }
+            }
         }
         Ok(())
     }

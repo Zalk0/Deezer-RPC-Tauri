@@ -84,7 +84,7 @@ pub fn run() {
                     .clone()
                     .lock()
                     .unwrap()
-                    .update_activity(song)
+                    .update_activity(&song)
                     .unwrap();
             });
 
